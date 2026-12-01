@@ -29,7 +29,8 @@ export default async function mount(container: HTMLElement, basePath = '/credit-
 
   const router = appRef.injector.get(Router);
   const remaining = baseIndex !== -1 ? fullPath.slice(baseIndex + basePath.length) || '/' : '/';
-  await router.navigateByUrl(remaining);
+  // Keep query params (e.g. `backRoute` on a document page) on a direct open / reload.
+  await router.navigateByUrl(remaining + window.location.search + window.location.hash);
 }
 
 export function unmount() {

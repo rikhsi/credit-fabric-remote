@@ -23,8 +23,11 @@ export class SigningDocsGroup {
   applicationId = input.required<number | string>();
   applicationNumber = input<string>('');
   docs = input<DocumentCardItem[]>([]);
-  /** Hide on the application page itself — the user is already there. */
-  showGoToApplication = input<boolean>(true);
+  /**
+   * Shown on the application page itself: the page header already has the application number
+   * and the user is already there, so the «Заявка № …» badge and «Перейти к заявке» are hidden.
+   */
+  insideApplication = input<boolean>(false);
 
   /** Docs card shows the "sign the documents" header for this status. */
   readonly signingStatus = ApplicationStatus.OnDesign;

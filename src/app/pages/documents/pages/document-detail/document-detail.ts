@@ -63,8 +63,11 @@ export class DocumentDetail implements OnInit {
   /** Native needs both the document meta and the file, see `NativeSignRequest`. */
   public readonly canSign = computed(() => !!this.document() && !!this.contentBase64());
 
-  get backRoute(): string {
-    return this.route.snapshot.queryParams['backRoute'];
+  /** Where the document was opened from: `/documents` or `/applications/:id`. Only in-app paths are accepted. */
+  get backRoute(): string | null {
+    const value = this.route.snapshot.queryParams['backRoute'];
+
+    return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') ? value : null;
   }
 
   get applicationId(): string {

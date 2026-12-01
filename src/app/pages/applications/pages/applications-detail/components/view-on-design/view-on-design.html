@@ -10,7 +10,7 @@
         [applicationId]="group.applicationId"
         [applicationNumber]="group.applicationNumber"
         [docs]="group.docs"
-        [showGoToApplication]="false"
+        [insideApplication]="true"
     />
     } @else if (docs().length) {
     <cf-docs-application [status]="application().sysStatusId" [docs]="docs()" [applicationId]="applicationId()" class="docs" />
