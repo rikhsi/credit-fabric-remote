@@ -17,6 +17,7 @@ import { BridgeService } from '@core/services/bridge.service';
 import { SplashService } from '@core/services/splash.service';
 import { ToastService } from '@core/services/toast.service';
 import { BounceDirective } from '@shared/directives';
+import { base64ToPdfBlob, isPdfUrl, normalizePdfBase64, toPdfDataUrl } from '@shared/utils/pdf';
 
 /** Status sent to `online-signing-results` when native reports a successful signature. */
 const SIGNED_STATUS = 'SIGNED';
@@ -41,7 +42,10 @@ export class DocumentDetail implements OnInit {
   public readonly isLoading = signal<boolean>(true);
   /** Waiting for native signature or for the signing result to be stored. */
   public readonly isSigning = signal<boolean>(false);
+  /** Document as data URL — passed to native for signing. */
   public readonly file = signal<string>(null);
+  /** Source for the PDF viewer: decoded Blob (or a link when backend returns a URL). */
+  public readonly pdfSrc = signal<Blob | string>(null);
 
   public readonly document = computed(() => this.signingDocumentsService.findDocument(this.applicationId, this.documentId));
   public readonly title = computed(() => this.document()?.documentName ?? '');
@@ -101,9 +105,37 @@ export class DocumentDetail implements OnInit {
       .getContent$(this.applicationId, this.documentId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (result) => this.file.set(toPdfSource(result.contentBase64)),
+        next: (result) => this.setContent(result.contentBase64),
         error: () => void this.router.navigate(['/', RootRoute.Documents]),
       });
+  }
+
+  /**
+   * Backend may send base64 wrapped in quotes / with a data URL prefix / with line breaks.
+   * The viewer gets a decoded Blob: browsers block big `data:` URLs, and a broken prefix made pdf.js fail.
+   */
+  private setContent(content: string): void {
+    if (isPdfUrl(content)) {
+      const url = content.trim().replace(/^["']+|["']+$/g, '');
+
+      this.file.set(url);
+      this.pdfSrc.set(url);
+      return;
+    }
+
+    const base64 = normalizePdfBase64(content);
+
+    if (!base64) {
+      this.pdfFailed();
+      return;
+    }
+
+    try {
+      this.pdfSrc.set(base64ToPdfBlob(base64));
+      this.file.set(toPdfDataUrl(base64));
+    } catch {
+      this.pdfFailed();
+    }
   }
 
   private onSigned(event: NativeEventData<NativeSignedData>): void {
@@ -158,6 +190,3 @@ export class DocumentDetail implements OnInit {
   }
 }
 
-function toPdfSource(content: string): string {
-  return content.startsWith('http') || content.startsWith('data:') ? content : `data:application/pdf;base64,${content}`;
-}

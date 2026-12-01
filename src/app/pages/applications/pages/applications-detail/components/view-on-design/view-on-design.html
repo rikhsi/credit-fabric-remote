@@ -3,7 +3,16 @@
 
     <cf-application-conditions-card [source]="application().product" [status]="application().sysStatusId" [splitLayout]="true" />
 
-    @if (docs().length) {
+    @if (isSigningLoading()) {
+    <nz-skeleton-element [nzActive]="true" nzType="button" [nzSize]="'large'" class="docs-skeleton" />
+    } @else if (signingGroup(); as group) {
+    <cf-signing-docs-group
+        [applicationId]="group.applicationId"
+        [applicationNumber]="group.applicationNumber"
+        [docs]="group.docs"
+        [showGoToApplication]="false"
+    />
+    } @else if (docs().length) {
     <cf-docs-application [status]="application().sysStatusId" [docs]="docs()" [applicationId]="applicationId()" class="docs" />
     }
 </div>
