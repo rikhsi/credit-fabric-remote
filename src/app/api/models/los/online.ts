@@ -1,8 +1,7 @@
-import { ApplicationStatus, DocumentItem } from './application';
+import { ApplicationStatus } from './application';
 
 export interface OnlineGetInfoResult {
   creditAgreementId: number;
-  docs: DocumentItem[];
   currency: string;
   decisionId: number;
   id: number;

@@ -36,7 +36,6 @@ function listItem(id: number, status: ApplicationStatus, overrides: Partial<Onli
     creditAgreementId: id,
     decisionId: id,
     currency: 'UZS',
-    docs: [],
     loanAmount: baseProduct.loanAmount,
     loanTerm: baseProduct.loanTerm,
     paymentType: baseProduct.paymentType,

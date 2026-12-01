@@ -40,9 +40,13 @@ export class ApplicationsService {
 
   private normalizeListItem(item: OnlineGetInfoResult): OnlineGetInfoResult {
     const raw = item as OnlineGetInfoResult & Record<string, unknown>;
+    // Documents of an application come only from `credit-applications/signing-documents`, never from get-info.
+    const listItem: Record<string, unknown> = { ...item };
+
+    delete listItem['docs'];
 
     return {
-      ...item,
+      ...(listItem as unknown as OnlineGetInfoResult),
       sysStatusId: pickApplicationStatus(item.sysStatusId, raw['sys_status_id'], raw['status'], raw['statusId']) ?? item.sysStatusId,
     };
   }
