@@ -17,7 +17,7 @@ import { BridgeService } from '@core/services/bridge.service';
 import { SplashService } from '@core/services/splash.service';
 import { ToastService } from '@core/services/toast.service';
 import { BounceDirective } from '@shared/directives';
-import { base64ToPdfBlob, isPdfUrl, normalizePdfBase64, toPdfDataUrl } from '@shared/utils/pdf';
+import { base64ToPdfBlob, isPdfUrl, normalizePdfBase64 } from '@shared/utils/pdf';
 
 /** Status sent to `online-signing-results` when native reports a successful signature. */
 const SIGNED_STATUS = 'SIGNED';
@@ -42,13 +42,15 @@ export class DocumentDetail implements OnInit {
   public readonly isLoading = signal<boolean>(true);
   /** Waiting for native signature or for the signing result to be stored. */
   public readonly isSigning = signal<boolean>(false);
-  /** Document as data URL — passed to native for signing. */
-  public readonly file = signal<string>(null);
+  /** Clean base64 of the document (no `data:` prefix) — goes to native as `contentBase64`. */
+  public readonly contentBase64 = signal<string>(null);
   /** Source for the PDF viewer: decoded Blob (or a link when backend returns a URL). */
   public readonly pdfSrc = signal<Blob | string>(null);
 
   public readonly document = computed(() => this.signingDocumentsService.findDocument(this.applicationId, this.documentId));
   public readonly title = computed(() => this.document()?.documentName ?? '');
+  /** Native needs both the document meta and the file, see `NativeSignRequest`. */
+  public readonly canSign = computed(() => !!this.document() && !!this.contentBase64());
 
   get backRoute(): string {
     return this.route.snapshot.queryParams['backRoute'];
@@ -79,12 +81,22 @@ export class DocumentDetail implements OnInit {
   }
 
   onSign(): void {
-    if (this.isSigning() || !this.file() || !this.bridge.hasBridge()) {
+    const meta = this.document();
+    const contentBase64 = this.contentBase64();
+
+    if (this.isSigning() || !meta || !contentBase64 || !this.bridge.hasBridge()) {
       return;
     }
 
     this.isSigning.set(true);
-    this.bridge.onSignClick(this.file());
+    this.bridge.onSignClick({
+      documentId: meta.documentId,
+      documentName: meta.documentName,
+      documentType: meta.documentType,
+      signingTypes: meta.signingTypes ?? [],
+      signers: meta.signers ?? [],
+      contentBase64,
+    });
   }
 
   pdfLoaded(): void {
@@ -113,12 +125,12 @@ export class DocumentDetail implements OnInit {
   /**
    * Backend may send base64 wrapped in quotes / with a data URL prefix / with line breaks.
    * The viewer gets a decoded Blob: browsers block big `data:` URLs, and a broken prefix made pdf.js fail.
+   * A link (instead of base64) can be viewed but not signed: native expects the file itself.
    */
   private setContent(content: string): void {
     if (isPdfUrl(content)) {
       const url = content.trim().replace(/^["']+|["']+$/g, '');
 
-      this.file.set(url);
       this.pdfSrc.set(url);
       return;
     }
@@ -132,7 +144,7 @@ export class DocumentDetail implements OnInit {
 
     try {
       this.pdfSrc.set(base64ToPdfBlob(base64));
-      this.file.set(toPdfDataUrl(base64));
+      this.contentBase64.set(base64);
     } catch {
       this.pdfFailed();
     }

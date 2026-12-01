@@ -42,10 +42,6 @@ export function isPdfUrl(content: string | null | undefined): boolean {
   return /^(https?:|blob:)/i.test(content?.trim().replace(/^["']+/, '') ?? '');
 }
 
-export function toPdfDataUrl(base64: string): string {
-  return `data:${PDF_MIME};base64,${base64}`;
-}
-
 /** Decodes base64 into a PDF Blob. Throws when the base64 is broken. */
 export function base64ToPdfBlob(base64: string): Blob {
   const binary = atob(base64);

@@ -3,7 +3,7 @@ import { NzSafeAny } from 'ng-zorro-antd/core/types';
 import { Observable, Subject } from 'rxjs';
 import { environment } from 'src/environments/development';
 import { UserItem } from '@api/models/base';
-import { NativeEvent, NativeEventData, NativeEventName, NativeSignedData } from '@app/typings/bridge';
+import { NativeEvent, NativeEventData, NativeEventName, NativeSignedData, NativeSignRequest } from '@app/typings/bridge';
 import { TokenRefreshService } from '@core/services/token-refresh.service';
 import { ToastService } from '@core/services/toast.service';
 import { normalizePhoneNumber } from '@shared/utils/phone';
@@ -39,9 +39,10 @@ export class BridgeService {
     }
   }
 
-  public onSignClick(file: string): void {
+  /** Native gets one JSON string: document meta + `contentBase64` (see `NativeSignRequest`). */
+  public onSignClick(request: NativeSignRequest): void {
     if (this.bridge) {
-      this.bridge.signBase64File(file, environment.projectTag);
+      this.bridge.signBase64File(JSON.stringify(request), environment.projectTag);
     }
   }
 

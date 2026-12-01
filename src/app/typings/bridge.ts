@@ -1,4 +1,4 @@
-import { OnlineSigningResultSigner } from '@api/models/los/signing-document';
+import { OnlineSigningResultSigner, SigningDocumentItem } from '@api/models/los/signing-document';
 
 export interface NativeEvent<T> {
   event: string;
@@ -17,6 +17,15 @@ export const NativeEventName = {
   ChangeTheme: 'onChangeTheme',
   Signed: 'onSigned',
 } as const;
+
+/**
+ * Payload for `Bridge.signBase64File` — passed to native as a JSON string.
+ * Document meta from `credit-applications/signing-documents` plus the file itself
+ * (clean base64, without the `data:application/pdf;base64,` prefix).
+ */
+export interface NativeSignRequest extends SigningDocumentItem {
+  contentBase64: string;
+}
 
 /** Data native sends back after `signBase64File` (`event_name: 'onSigned'`). */
 export interface NativeSignedData {

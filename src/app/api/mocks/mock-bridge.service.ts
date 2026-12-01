@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { MOCK_DELAY_MS } from './mock-delay';
 import { environment } from 'src/environments/development';
-import { NativeEvent, NativeEventName, NativeSignedData } from '@app/typings/bridge';
+import { NativeEvent, NativeEventName, NativeSignedData, NativeSignRequest } from '@app/typings/bridge';
 import { BridgeService } from '@core/services/bridge.service';
 
 const MOCK_SIGN_DELAY_MS = MOCK_DELAY_MS * 4;
@@ -16,8 +16,8 @@ export class MockBridgeService extends BridgeService {
     return true;
   }
 
-  public override onSignClick(file: string): void {
-    const signedPdfBase64 = file.replace(/^data:[^,]*,/, '');
+  public override onSignClick(request: NativeSignRequest): void {
+    const signedPdfBase64 = request.contentBase64;
 
     const message: NativeEvent<NativeSignedData> = {
       event: environment.projectTag,

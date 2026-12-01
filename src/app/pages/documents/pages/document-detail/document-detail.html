@@ -29,7 +29,7 @@
       nzBlock
       nzSize="large"
       nzType="primary"
-      [disabled]="isLoading() || isSigning()"
+      [disabled]="isLoading() || isSigning() || !canSign()"
       [nzLoading]="isSigning()"
       (clicked)="onSign()"
     >
