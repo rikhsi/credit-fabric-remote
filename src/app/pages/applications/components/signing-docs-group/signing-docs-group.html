@@ -1,0 +1,19 @@
+<ng-container *transloco="let t">
+  <section class="group">
+    <div class="group-header">
+      <div class="id-badge">
+        <nz-icon nzType="f:doc" />
+        <span>{{ t('application.number', { id: applicationNumber() || applicationId() }) }}</span>
+      </div>
+
+      @if (showGoToApplication()) {
+      <button cfBounce="300" nz-button nzType="default" nzSize="small" class="action" (clicked)="goToApplication()">
+        {{ t('action.go_to_application') }}
+        <nz-icon nzType="f:arrowNarrowRight" />
+      </button>
+      }
+    </div>
+
+    <cf-docs-application [applicationId]="applicationId()" [docs]="docs()" [status]="signingStatus" class="borderless" />
+  </section>
+</ng-container>
