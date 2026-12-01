@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NzButtonComponent } from 'ng-zorro-antd/button';
-import { NgxExtendedPdfViewerModule } from 'ngx-extended-pdf-viewer';
+import { NgxExtendedPdfViewerModule, pdfDefaultOptions } from 'ngx-extended-pdf-viewer';
 import { NzSpinComponent } from 'ng-zorro-antd/spin';
 import { ActivatedRoute, Router } from '@angular/router';
 import { translate, TranslocoDirective } from '@jsverse/transloco';
@@ -17,10 +18,20 @@ import { BridgeService } from '@core/services/bridge.service';
 import { SplashService } from '@core/services/splash.service';
 import { ToastService } from '@core/services/toast.service';
 import { BounceDirective } from '@shared/directives';
+import { resolveAssetUrl } from '@shared/utils/assets-base-url';
 import { base64ToPdfBlob, isPdfUrl, normalizePdfBase64 } from '@shared/utils/pdf';
 
 /** Status sent to `online-signing-results` when native reports a successful signature. */
 const SIGNED_STATUS = 'SIGNED';
+
+/**
+ * The remote runs inside the host page (corp-dev), so the default relative `assets` folder points
+ * to the host, which answers with its index.html instead of pdf.js scripts — the viewer never starts.
+ * Point pdf.js (viewer-*.mjs, pdf.worker-*.mjs, locales, cmaps) to the remote's own assets.
+ */
+function usePdfAssetsOfRemote(): void {
+  pdfDefaultOptions.assetsFolder = resolveAssetUrl(inject(DOCUMENT), 'assets');
+}
 
 @Component({
   selector: 'cf-document-detail',
@@ -62,6 +73,11 @@ export class DocumentDetail implements OnInit {
 
   get documentId(): string {
     return String(this.route.snapshot.params[RouteParam.DocId] ?? '');
+  }
+
+  constructor() {
+    // Must run before <ngx-extended-pdf-viewer> is created.
+    usePdfAssetsOfRemote();
   }
 
   ngOnInit(): void {
