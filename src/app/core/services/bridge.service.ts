@@ -61,6 +61,8 @@ export class BridgeService {
 
   /** Starts MyID confirmation in native. Returns nothing: the result comes to `myIdResult$`. */
   public confirmWithMyId(): void {
+    console.log('[Bridge] confirmWithMyId → call', { hasBridge: this.hasBridge() });
+
     if (this.bridge) {
       this.bridge.confirmWithMyId();
     }
@@ -103,9 +105,13 @@ export class BridgeService {
   }
 
   private readonly onWindowMessage = (event: MessageEvent<unknown>): void => {
+    // Raw data as native posted it — to see the real shape ДБО sends back.
+    console.log('[Bridge] message ← raw', event.data);
+
     const message = parseNativeMessage(event.data);
 
     if (isTargetEvent(message, NativeTargetEventName.ConfirmWithMyId)) {
+      console.log('[Bridge] confirmWithMyId ← result', message.payload);
       this.myIdSubject.next(message.payload as NativeMyIdResult);
       return;
     }
