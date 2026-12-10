@@ -27,6 +27,30 @@ export interface NativeSignRequest extends SigningDocumentItem {
   contentBase64: string;
 }
 
+/**
+ * Newer native callbacks use this shape instead of `NativeEvent`:
+ * `{ target: projectTag, eventName, payload }`.
+ */
+export interface NativeTargetEvent<T> {
+  target: string;
+  eventName: string;
+  payload: T;
+}
+
+/** `eventName` values of `NativeTargetEvent` handled by `BridgeService`. */
+export const NativeTargetEventName = {
+  ConfirmWithMyId: 'confirmWithMyId',
+} as const;
+
+export type MyIdRequestStatus = 'PENDING' | 'APPROVED' | 'EXPIRED';
+
+/** Payload native sends back after `Bridge.confirmWithMyId()` (`eventName: 'confirmWithMyId'`). */
+export interface NativeMyIdResult {
+  status: string;
+  requestId: string;
+  requestStatus: MyIdRequestStatus;
+}
+
 /** Data native sends back after `signBase64File` (`event_name: 'onSigned'`). */
 export interface NativeSignedData {
   signedPdfBase64: string;

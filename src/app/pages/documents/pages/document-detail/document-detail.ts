@@ -7,22 +7,16 @@ import { NzSpinComponent } from 'ng-zorro-antd/spin';
 import { ActivatedRoute, Router } from '@angular/router';
 import { translate, TranslocoDirective } from '@jsverse/transloco';
 import { NzIconDirective } from 'ng-zorro-antd/icon';
-import { finalize } from 'rxjs';
 import { SigningDocumentsService } from '../../services';
-import { OnlineSigningResultPayload, OnlineSigningResultSigner } from '@api/models/los/signing-document';
 import { RootRoute } from '@app/constants/route-path';
 import { RouteParam } from '@app/constants/route-param';
-import { NativeEventData, NativeSignedData } from '@app/typings/bridge';
-import { AuthService } from '@core/services/auth.service';
+import { NativeMyIdResult } from '@app/typings/bridge';
 import { BridgeService } from '@core/services/bridge.service';
 import { SplashService } from '@core/services/splash.service';
 import { ToastService } from '@core/services/toast.service';
 import { BounceDirective } from '@shared/directives';
 import { resolveAssetUrl } from '@shared/utils/assets-base-url';
 import { base64ToPdfBlob, isPdfUrl, normalizePdfBase64 } from '@shared/utils/pdf';
-
-/** Status sent to `online-signing-results` when native reports a successful signature. */
-const SIGNED_STATUS = 'SIGNED';
 
 /**
  * The remote runs inside the host page (corp-dev), so the default relative `assets` folder points
@@ -45,23 +39,20 @@ export class DocumentDetail implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly bridge = inject(BridgeService);
-  private readonly authService = inject(AuthService);
   private readonly signingDocumentsService = inject(SigningDocumentsService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
   public readonly isLoading = signal<boolean>(true);
-  /** Waiting for native signature or for the signing result to be stored. */
+  /** Waiting for the MyID confirmation result from native. */
   public readonly isSigning = signal<boolean>(false);
-  /** Clean base64 of the document (no `data:` prefix) — goes to native as `contentBase64`. */
-  public readonly contentBase64 = signal<string>(null);
   /** Source for the PDF viewer: decoded Blob (or a link when backend returns a URL). */
   public readonly pdfSrc = signal<Blob | string>(null);
 
   public readonly document = computed(() => this.signingDocumentsService.findDocument(this.applicationId, this.documentId));
   public readonly title = computed(() => this.document()?.documentName ?? '');
-  /** Native needs both the document meta and the file, see `NativeSignRequest`. */
-  public readonly canSign = computed(() => !!this.document() && !!this.contentBase64());
+  /** Only a document from the signing list that the client can see. */
+  public readonly canSign = computed(() => !!this.document() && !!this.pdfSrc());
 
   /** Where the document was opened from: `/documents` or `/applications/:id`. Only in-app paths are accepted. */
   get backRoute(): string | null {
@@ -86,7 +77,7 @@ export class DocumentDetail implements OnInit {
   ngOnInit(): void {
     this.splashService.hide = true;
 
-    this.bridge.signed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => this.onSigned(event));
+    this.bridge.myIdResult$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((result) => this.onMyIdResult(result));
 
     this.initDocument();
   }
@@ -99,23 +90,14 @@ export class DocumentDetail implements OnInit {
     }
   }
 
+  /** Signing is confirmed through MyID in native; the result comes back to `onMyIdResult`. */
   onSign(): void {
-    const meta = this.document();
-    const contentBase64 = this.contentBase64();
-
-    if (this.isSigning() || !meta || !contentBase64 || !this.bridge.hasBridge()) {
+    if (this.isSigning() || !this.canSign() || !this.bridge.hasBridge()) {
       return;
     }
 
     this.isSigning.set(true);
-    this.bridge.onSignClick({
-      documentId: meta.documentId,
-      documentName: meta.documentName,
-      documentType: meta.documentType,
-      signingTypes: meta.signingTypes ?? [],
-      signers: meta.signers ?? [],
-      contentBase64,
-    });
+    this.bridge.confirmWithMyId();
   }
 
   pdfLoaded(): void {
@@ -144,7 +126,6 @@ export class DocumentDetail implements OnInit {
   /**
    * Backend may send base64 wrapped in quotes / with a data URL prefix / with line breaks.
    * The viewer gets a decoded Blob: browsers block big `data:` URLs, and a broken prefix made pdf.js fail.
-   * A link (instead of base64) can be viewed but not signed: native expects the file itself.
    */
   private setContent(content: string): void {
     if (isPdfUrl(content)) {
@@ -163,61 +144,31 @@ export class DocumentDetail implements OnInit {
 
     try {
       this.pdfSrc.set(base64ToPdfBlob(base64));
-      this.contentBase64.set(base64);
     } catch {
       this.pdfFailed();
     }
   }
 
-  private onSigned(event: NativeEventData<NativeSignedData>): void {
+  /**
+   * PENDING — MyID is still in progress, keep the button busy and wait for the next status.
+   * APPROVED — confirmed. EXPIRED (or anything unknown) — failed, the client can try again.
+   */
+  private onMyIdResult(result: NativeMyIdResult): void {
     if (!this.isSigning()) {
       return;
     }
 
-    if (event.status !== 'success' || !event.data?.signedPdfBase64) {
-      this.isSigning.set(false);
-      this.toast.error(translate('documents.sign.failed.title'), translate('documents.sign.failed.description'));
-      return;
+    switch (result?.requestStatus) {
+      case 'PENDING':
+        return;
+      case 'APPROVED':
+        this.isSigning.set(false);
+        this.toast.success(translate('documents.sign.success.title'), translate('documents.sign.success.description'));
+        this.onBack();
+        return;
+      default:
+        this.isSigning.set(false);
+        this.toast.error(translate('documents.sign.failed.title'), translate('documents.sign.failed.description'));
     }
-
-    this.signingDocumentsService
-      .sendSigningResult$(this.applicationId, this.documentId, this.buildSigningPayload(event.data))
-      .pipe(
-        finalize(() => this.isSigning.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: () => {
-          this.toast.success(translate('documents.sign.success.title'), translate('documents.sign.success.description'));
-          this.onBack();
-        },
-      });
-  }
-
-  private buildSigningPayload(data: NativeSignedData): OnlineSigningResultPayload {
-    const completedAt = data.completedAt ?? new Date().toISOString();
-
-    return {
-      completedAt,
-      signedPdfBase64: data.signedPdfBase64,
-      signers: data.signers?.length ? data.signers : this.resolveSigners(completedAt, data.confirmationMethods ?? ''),
-      status: data.status ?? SIGNED_STATUS,
-    };
-  }
-
-  /** Native did not describe signers — use the document signers matching the current user (or all of them). */
-  private resolveSigners(signedAt: string, confirmationMethods: string): OnlineSigningResultSigner[] {
-    const signers = this.document()?.signers ?? [];
-    const userPinfl = this.authService.user()?.pinfl;
-    const own = signers.filter((signer) => signer.pinfl === userPinfl);
-
-    return (own.length ? own : signers).map((signer) => ({
-      pinfl: signer.pinfl,
-      role: signer.role,
-      signedAt,
-      status: SIGNED_STATUS,
-      confirmationMethods,
-    }));
   }
 }
-
