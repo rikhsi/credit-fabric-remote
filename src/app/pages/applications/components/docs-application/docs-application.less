@@ -147,8 +147,14 @@
 
 .signer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   column-gap: 4px;
+
+  // Role / «(вы)» / status move to the next line as a whole, not word by word.
+  span {
+    white-space: nowrap;
+  }
 
   nz-icon {
     flex-shrink: 0;

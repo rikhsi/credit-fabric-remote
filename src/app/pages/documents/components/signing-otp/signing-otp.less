@@ -1,12 +1,10 @@
 @import 'mixins';
 @import 'custom';
 
+// Same look as `cf-modal-otp` (offer consent code): modal on desktop, step card on mobile.
 .themeMixin({
   :host {
-    .card {
-      background: @component-background;
-      border-color: @border-color;
-    }
+    background: @component-background;
 
     .text p {
       color: @text-color-tertiary;
@@ -16,7 +14,17 @@
       color: @error-color;
     }
 
-    .resend {
+    // Declared here so it outranks the themed `:host { background }` above.
+    &.inline {
+      background: transparent;
+    }
+
+    &.inline .content {
+      background: @component-background;
+      border-color: @border-color;
+    }
+
+    .actions [nz-button] {
       background: @body-background;
       border-color: @body-background;
       color: @heading-color;
@@ -34,76 +42,154 @@
 });
 
 :host {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  row-gap: 16px;
+  display: block;
+  box-sizing: border-box;
   width: 100%;
+  min-width: 550px;
   max-width: 550px;
-  margin: 0 auto;
+  border-radius: 42px;
 
-  .card {
+  .media(@media-sm, {
+    min-width: 90vw;
+    max-width: 90vw;
+    border-radius: 28px;
+  });
+
+  .media(@media-xs, {
+    min-width: 95vw;
+    max-width: 95vw;
+    border-radius: 20px;
+  });
+
+  // Mobile step: the card fills the screen, the button sits at the very bottom.
+  &.inline {
     display: flex;
+    flex: 1;
     flex-direction: column;
-    row-gap: 24px;
-    padding: 32px 24px;
-    border: 1px solid;
-    border-radius: @border-radius-xl;
+    min-width: 0;
+    max-width: none;
+    min-height: 0;
+    border-radius: 0;
+    animation: signing-step-in 0.35s ease both;
+
+    .content {
+      flex: 1;
+      min-height: 0;
+      padding: 20px;
+      row-gap: 20px;
+      border: 1px solid;
+      border-radius: @border-radius-xl;
+      overflow: auto;
+
+      .media(@media-sm, {
+        padding: 12px 16px;
+      });
+
+      .text {
+        text-align: start;
+      }
+    }
+
+    .footer {
+      flex-shrink: 0;
+      padding: 16px 0 0;
+    }
+  }
+
+  .header {
+    display: flex;
+    justify-content: flex-end;
+    padding: 32px 32px 8px 32px;
 
     .media(@media-sm, {
-      padding: 20px 16px;
-      row-gap: 20px;
+      padding: 20px 20px 8px 20px;
     });
   }
 
-  .text {
+  .content {
     display: flex;
     flex-direction: column;
-    row-gap: 8px;
-    text-align: center;
+    row-gap: 24px;
+    padding: 0 40px;
 
-    h1 {
-      margin: 0;
-      font-size: @heading-1-size;
-      line-height: @line-height-sm;
+    .media(@media-sm, {
+      padding: 0 24px;
+      row-gap: 20px;
+    });
 
-      .media(@media-sm, {
-        font-size: @heading-1-size-sm;
-      });
+    .text {
+      display: flex;
+      flex-direction: column;
+      row-gap: 8px;
+      text-align: center;
+
+      h1 {
+        margin: 0;
+        font-size: @heading-1-size;
+        line-height: @line-height-sm;
+
+        .media(@media-sm, {
+          font-size: @heading-1-size-sm;
+        });
+      }
+
+      p {
+        margin: 0;
+        font-size: @font-size-lg;
+
+        .media(@media-xs, {
+          font-size: @font-size-base;
+        });
+      }
     }
 
-    p {
-      margin: 0;
-      font-size: @font-size-lg;
-
-      .media(@media-xs, {
-        font-size: @font-size-base;
-      });
+    .otp {
+      display: flex;
+      justify-content: center;
     }
-  }
 
-  .otp {
-    display: flex;
-    justify-content: center;
-  }
+    .error {
+      margin: 0;
+      text-align: center;
+    }
 
-  .error {
-    margin: 0;
-    text-align: center;
-  }
+    .actions {
+      display: flex;
+      flex-direction: column;
+      row-gap: 8px;
 
-  .resend {
-    width: 100%;
-    min-width: 0;
-    height: auto;
-    padding-top: 10px;
-    padding-bottom: 10px;
-    white-space: normal;
+      [nz-button] {
+        width: 100%;
+        min-width: 0;
+        height: auto;
+        padding-top: 10px;
+        padding-bottom: 10px;
+        white-space: normal;
+      }
+    }
   }
 
   .footer {
-    display: flex;
-    flex-direction: column;
-    row-gap: 8px;
+    padding: 32px;
+
+    .media(@media-sm, {
+      padding: 24px;
+    });
+
+    [nz-button] {
+      width: 100%;
+    }
+  }
+}
+
+@keyframes signing-step-in {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
   }
 }

@@ -1,0 +1,27 @@
+<ng-container *transloco="let t">
+  @if (view(); as state) { @if (!inline()) {
+  <div class="header">
+    <button cfBounce="300" nz-button nzShape="round" nzSize="small" class="close" [attr.aria-label]="t('action.close')" (clicked)="close()">
+      <nz-icon nzType="close" />
+    </button>
+  </div>
+  }
+
+  <div class="content">
+    <div class="icon" [class.success]="state.success" aria-hidden="true">
+      <nz-icon [nzType]="state.icon" />
+    </div>
+
+    <div class="text" [attr.role]="state.success ? 'status' : 'alert'">
+      <h1 nz-typography>{{ t(state.title) }}</h1>
+      <p nz-typography>{{ t(state.description) }}</p>
+    </div>
+  </div>
+
+  <div class="footer">
+    <button cfBounce="300" nz-button nzType="primary" nzSize="large" (clicked)="onAction()">
+      <strong>{{ t(state.actionLabel) }}</strong>
+    </button>
+  </div>
+  }
+</ng-container>

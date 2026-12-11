@@ -139,7 +139,7 @@
       },
       "otp": {
         "description": "Kod {{phone}} raqamiga yuborildi. Hujjatni imzolash uchun uni kiriting",
-        "description_no_phone": "SMS yuborib bo‘lmadi. Kodni qayta so‘rang",
+        "description_no_phone": "SMS-kodni olish uchun «Kod yuborish» tugmasini bosing",
         "error": {
           "invalid": "Kod noto‘g‘ri. Qolgan urinishlar: {{count}}",
           "expired": "Kodning amal qilish muddati tugadi. Yangi kod so‘rang",

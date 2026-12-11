@@ -139,7 +139,7 @@
       },
       "otp": {
         "description": "We sent a code to {{phone}}. Enter it to sign the document",
-        "description_no_phone": "The SMS could not be sent. Request the code again",
+        "description_no_phone": "Tap “Send code” to get an SMS with the code",
         "error": {
           "invalid": "Wrong code. Attempts left: {{count}}",
           "expired": "The code has expired. Request a new code",

@@ -1,0 +1,174 @@
+@import 'mixins';
+@import 'custom';
+
+// Same layout as `cf-info-modal` on desktop; a step card with the button at the bottom on mobile.
+// Icon colours are the toast pairs (error / success), readable in both themes.
+.themeMixin({
+  :host {
+    background: @component-background;
+
+    .icon {
+      background: @error-bg-color;
+      color: @error-color;
+
+      &.success {
+        background: @success-bg-color;
+        color: @success-color;
+      }
+    }
+
+    .text p {
+      color: @text-color-tertiary;
+    }
+
+    &.inline {
+      background: transparent;
+    }
+
+    &.inline .content {
+      background: @component-background;
+      border-color: @border-color;
+    }
+  }
+});
+
+:host {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  border-radius: 42px;
+
+  .media(@media-sm, {
+    min-width: 90vw;
+    max-width: 90vw;
+    border-radius: 28px;
+  });
+
+  .media(@media-xs, {
+    min-width: 95vw;
+    max-width: 95vw;
+    border-radius: 20px;
+  });
+
+  &.inline {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    max-width: none;
+    min-height: 0;
+    border-radius: 0;
+    animation: signing-step-in 0.35s ease both;
+
+    .content {
+      flex: 1;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      border: 1px solid;
+      border-radius: @border-radius-xl;
+      text-align: center;
+
+      .media(@media-sm, {
+        padding: 12px 16px;
+      });
+    }
+
+    .footer {
+      flex-shrink: 0;
+      padding: 16px 0 0;
+    }
+  }
+
+  .header {
+    display: flex;
+    justify-content: flex-end;
+    padding: 32px 32px 8px 32px;
+
+    .media(@media-sm, {
+      padding: 20px 20px 8px 20px;
+    });
+  }
+
+  .content {
+    display: flex;
+    flex-direction: column;
+    row-gap: 24px;
+    padding: 0 32px 24px 32px;
+
+    .media(@media-sm, {
+      padding: 0 24px 24px 24px;
+    });
+  }
+
+  .icon {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+
+    nz-icon {
+      font-size: 36px;
+    }
+
+    .media(@media-sm, {
+      width: 56px;
+      height: 56px;
+
+      nz-icon {
+        font-size: 28px;
+      }
+    });
+  }
+
+  .text {
+    display: flex;
+    flex-direction: column;
+    row-gap: 8px;
+
+    h1 {
+      margin: 0;
+      font-size: @heading-1-size-md;
+      line-height: @line-height-sm;
+
+      .media(@media-sm, {
+        font-size: @heading-1-size-sm;
+      });
+    }
+
+    p {
+      margin: 0;
+      font-size: @font-size-lg;
+    }
+  }
+
+  .footer {
+    display: flex;
+    flex-direction: column;
+    padding: 0 32px 32px 32px;
+
+    .media(@media-sm, {
+      padding: 0 24px 24px 24px;
+    });
+
+    [nz-button] {
+      width: 100%;
+    }
+  }
+}
+
+@keyframes signing-step-in {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}

@@ -1,20 +1,35 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, linkedSignal, OnInit, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  linkedSignal,
+  OnInit,
+  signal,
+  untracked,
+  ViewContainerRef,
+} from '@angular/core';
 import { DOCUMENT } from '@angular/common';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { map, take } from 'rxjs';
 import { NzButtonComponent } from 'ng-zorro-antd/button';
+import { NzModalRef, NzModalService } from 'ng-zorro-antd/modal';
 import { NgxExtendedPdfViewerModule, pdfDefaultOptions } from 'ngx-extended-pdf-viewer';
 import { NzSpinComponent } from 'ng-zorro-antd/spin';
 import { ActivatedRoute, Router } from '@angular/router';
 import { translate, TranslocoDirective } from '@jsverse/transloco';
 import { NzIconDirective } from 'ng-zorro-antd/icon';
-import { DocumentSigningService, SigningDocumentsService } from '../../services';
-import { SigningOtp } from '../../components';
+import { DocumentSigningService, SigningDocumentsService, SigningStep } from '../../services';
+import { SIGNING_STATE_LEAVE, SigningOtp, SigningState } from '../../components';
 import { isMyIdSigning } from '../../utils';
 import { RootRoute } from '@app/constants/route-path';
 import { RouteParam } from '@app/constants/route-param';
+import { Breakpoint } from '@app/constants/breakpoint';
 import { SplashService } from '@core/services/splash.service';
 import { ToastService } from '@core/services/toast.service';
-import { Empty } from '@shared/components';
 import { BounceDirective } from '@shared/directives';
 import { resolveAssetUrl } from '@shared/utils/assets-base-url';
 import { base64ToPdfBlob, isPdfUrl, normalizePdfBase64 } from '@shared/utils/pdf';
@@ -38,7 +53,7 @@ function usePdfAssetsOfRemote(): void {
     NzSpinComponent,
     BounceDirective,
     SigningOtp,
-    Empty,
+    SigningState,
   ],
   templateUrl: './document-detail.html',
   styleUrl: './document-detail.less',
@@ -53,6 +68,13 @@ export class DocumentDetail implements OnInit {
   private readonly signing = inject(DocumentSigningService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly nmService = inject(NzModalService);
+  private readonly vcRef = inject(ViewContainerRef);
+  private readonly breakpointObserver = inject(BreakpointObserver);
+
+  /** Signing modal (desktop) and the step it was opened for. */
+  private modalRef: NzModalRef | null = null;
+  private modalStep: SigningStep | null = null;
 
   public readonly isLoading = signal<boolean>(true);
   /** Source for the PDF viewer: decoded Blob (or a link when backend returns a URL). */
@@ -69,16 +91,17 @@ export class DocumentDetail implements OnInit {
   /** Only a document from the signing list that the client can see. */
   public readonly canSign = computed(() => this.hasMyIdSigning() && !!this.pdfSrc());
 
+  readonly isMobile = toSignal(this.breakpointObserver.observe(Breakpoint.MOBILE).pipe(map((state) => state.matches)), {
+    initialValue: false,
+  });
+
   public readonly step = this.signing.step;
-  public readonly notice = this.signing.notice;
-  public readonly otp = this.signing.otp;
-  public readonly otpError = this.signing.otpError;
-  public readonly isOtpLoading = this.signing.isOtpLoading;
-  public readonly result = this.signing.result;
   /** MyID in ДБО or its check on the back. */
   public readonly isSigning = computed(() => this.step() === 'myId' || this.step() === 'checking');
-  /** The PDF stays mounted (pdf.js is heavy to restart) and is only hidden behind the signing screens. */
-  public readonly isPdfHidden = computed(() => this.step() === 'otp' || this.step() === 'notice' || this.step() === 'done');
+  /** Code / text / result after MyID: modals on desktop, step screens on mobile (like the loan application). */
+  public readonly hasSigningScreen = computed(() => this.step() === 'otp' || this.step() === 'notice' || this.step() === 'done');
+  /** Mobile steps take the PDF's place; the viewer stays mounted (pdf.js is heavy to restart). */
+  public readonly isPdfHidden = computed(() => this.isMobile() && this.hasSigningScreen());
 
   /** Where the document was opened from: `/documents` or `/applications/:id`. Only in-app paths are accepted. */
   get backRoute(): string | null {
@@ -98,6 +121,14 @@ export class DocumentDetail implements OnInit {
   constructor() {
     // Must run before <ngx-extended-pdf-viewer> is created.
     usePdfAssetsOfRemote();
+
+    effect(() => {
+      const step = this.hasSigningScreen() && !this.isMobile() ? this.step() : null;
+
+      untracked(() => this.syncModal(step));
+    });
+
+    this.destroyRef.onDestroy(() => this.closeModal());
   }
 
   ngOnInit(): void {
@@ -106,7 +137,18 @@ export class DocumentDetail implements OnInit {
     this.initDocument();
   }
 
+  /** On a mobile step «Назад» goes one step back (to the document), like the loan application. */
   onBack(): void {
+    if (this.isMobile() && (this.step() === 'otp' || this.step() === 'notice')) {
+      this.signing.reset();
+      return;
+    }
+
+    this.leave();
+  }
+
+  /** Back to where the document was opened from. */
+  leave(): void {
     if (this.backRoute) {
       void this.router.navigateByUrl(this.backRoute);
     } else {
@@ -121,27 +163,6 @@ export class DocumentDetail implements OnInit {
     }
 
     this.signing.start(this.applicationId, this.documentId, this.document());
-  }
-
-  onNoticeAction(): void {
-    if (this.notice()?.action === 'restart') {
-      this.signing.restart();
-      return;
-    }
-
-    this.onBack();
-  }
-
-  onOtpSubmit(code: string): void {
-    this.signing.validateOtp(code);
-  }
-
-  onOtpResend(): void {
-    this.signing.resendOtp();
-  }
-
-  onOtpCancel(): void {
-    this.signing.reset();
   }
 
   pdfLoaded(): void {
@@ -191,5 +212,64 @@ export class DocumentDetail implements OnInit {
     } catch {
       this.pdfFailed();
     }
+  }
+
+  /** Desktop: the code is a modal like the offer consent code; the text / result is a modal like `cf-info-modal`. */
+  private syncModal(step: SigningStep | null): void {
+    const kind = step === 'otp' ? SigningOtp : step ? SigningState : null;
+    const currentKind = this.modalStep === 'otp' ? SigningOtp : this.modalStep ? SigningState : null;
+
+    if (kind === currentKind) {
+      this.modalStep = step;
+      return;
+    }
+
+    this.closeModal();
+
+    if (!kind) {
+      return;
+    }
+
+    const modalRef = this.nmService.create<SigningOtp | SigningState>({
+      nzTitle: null,
+      nzClosable: false,
+      nzCloseIcon: null,
+      nzContent: kind,
+      nzCentered: true,
+      nzFooter: null,
+      nzWidth: 'auto',
+      nzMaskClosable: false,
+      nzViewContainerRef: this.vcRef,
+    });
+
+    this.modalRef = modalRef;
+    this.modalStep = step;
+
+    modalRef.afterClose.pipe(take(1)).subscribe((result: unknown) => this.onModalClosed(modalRef, result));
+  }
+
+  private closeModal(): void {
+    const modalRef = this.modalRef;
+
+    this.modalRef = null;
+    this.modalStep = null;
+    modalRef?.close();
+  }
+
+  /** Closed by the user (×, Esc, «Вернуться к документам»); a close on a step change is ignored. */
+  private onModalClosed(modalRef: NzModalRef, result: unknown): void {
+    if (modalRef !== this.modalRef) {
+      return;
+    }
+
+    this.modalRef = null;
+    this.modalStep = null;
+
+    if (result === SIGNING_STATE_LEAVE || this.step() === 'done') {
+      this.leave();
+      return;
+    }
+
+    this.signing.reset();
   }
 }

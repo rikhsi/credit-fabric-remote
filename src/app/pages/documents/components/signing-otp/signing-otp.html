@@ -1,8 +1,16 @@
 <ng-container *transloco="let t">
-  <section class="card" aria-labelledby="signing-otp-title">
+  @if (!inline()) {
+  <div class="header">
+    <button cfBounce="300" nz-button nzShape="round" nzSize="small" class="close" [attr.aria-label]="t('action.close')" (clicked)="close()">
+      <nz-icon nzType="close" />
+    </button>
+  </div>
+  }
+
+  <div class="content">
     <div class="text">
-      <h1 nz-typography id="signing-otp-title">{{ t('otp.title') }}</h1>
-      @if (state().maskedPhone; as phone) {
+      <h1 nz-typography>{{ t('otp.title') }}</h1>
+      @if (state()?.maskedPhone; as phone) {
       <p nz-typography>{{ t('documents.signing.otp.description', { phone: phone }) }}</p>
       } @else {
       <p nz-typography>{{ t('documents.signing.otp.description_no_phone') }}</p>
@@ -17,24 +25,17 @@
     <p class="error" role="alert">{{ t('documents.signing.otp.error.' + otpError.key, { count: otpError.count ?? 0 }) }}</p>
     }
 
-    <button
-      cfBounce="300"
-      nz-button
-      nzType="default"
-      nzSize="large"
-      class="resend"
-      [disabled]="running() || isLoading()"
-      (clicked)="onResend()"
-    >
-      <strong>{{ t('action.send_code', { time: running() ? (leftTime() | secondsToTime) : null }) }}</strong>
-    </button>
-  </section>
+    <div class="actions">
+      <button cfBounce="300" nz-button nzType="default" nzSize="large" [disabled]="running() || isLoading()" (clicked)="resend()">
+        <strong>{{ t('action.send_code', { time: running() ? (leftTime() | secondsToTime) : null }) }}</strong>
+      </button>
+    </div>
+  </div>
 
   <div class="footer">
     <button
       cfBounce="300"
       nz-button
-      nzBlock
       nzType="primary"
       nzSize="large"
       [disabled]="form.code().invalid() || isLoading()"
@@ -42,10 +43,6 @@
       (clicked)="submit()"
     >
       {{ t('action.confirm') }}
-    </button>
-
-    <button cfBounce="300" nz-button nzBlock nzType="text" nzSize="large" [disabled]="isLoading()" (clicked)="cancelled.emit()">
-      {{ t('action.cancel') }}
     </button>
   </div>
 </ng-container>
