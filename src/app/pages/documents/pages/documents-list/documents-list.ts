@@ -6,6 +6,7 @@ import { NzSkeletonModule } from 'ng-zorro-antd/skeleton';
 import { SigningDocumentsService } from '../../services';
 import { toDocumentCard } from '../../utils';
 import { RootRoute } from '@app/constants/route-path';
+import { AuthService } from '@core/services/auth.service';
 import { SigningDocsGroup } from '@pages/applications/components';
 import { Empty } from '@shared/components';
 import { EmptyListPipe } from '@shared/pipes';
@@ -21,15 +22,18 @@ export class DocumentsList implements OnInit {
   private readonly signingDocumentsService = inject(SigningDocumentsService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
+  private readonly authService = inject(AuthService);
 
   readonly isLoading = computed(() => this.signingDocumentsService.isLoading());
-  readonly groups = computed(() =>
-    this.signingDocumentsService.applications().map((application) => ({
+  readonly groups = computed(() => {
+    const userPinfl = this.authService.user()?.pinfl;
+
+    return this.signingDocumentsService.applications().map((application) => ({
       applicationId: application.applicationId,
       applicationNumber: application.applicationNumber,
-      docs: application.documents.map(toDocumentCard),
-    })),
-  );
+      docs: application.documents.map((document) => toDocumentCard(document, userPinfl)),
+    }));
+  });
 
   ngOnInit(): void {
     this.signingDocumentsService.getSigningDocuments$().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();

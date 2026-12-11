@@ -1,0 +1,51 @@
+<ng-container *transloco="let t">
+  <section class="card" aria-labelledby="signing-otp-title">
+    <div class="text">
+      <h1 nz-typography id="signing-otp-title">{{ t('otp.title') }}</h1>
+      @if (state().maskedPhone; as phone) {
+      <p nz-typography>{{ t('documents.signing.otp.description', { phone: phone }) }}</p>
+      } @else {
+      <p nz-typography>{{ t('documents.signing.otp.description_no_phone') }}</p>
+      }
+    </div>
+
+    <div class="otp">
+      <cf-input-otp [formField]="form.code" (keyup.enter)="submit()" />
+    </div>
+
+    @if (error(); as otpError) {
+    <p class="error" role="alert">{{ t('documents.signing.otp.error.' + otpError.key, { count: otpError.count ?? 0 }) }}</p>
+    }
+
+    <button
+      cfBounce="300"
+      nz-button
+      nzType="default"
+      nzSize="large"
+      class="resend"
+      [disabled]="running() || isLoading()"
+      (clicked)="onResend()"
+    >
+      <strong>{{ t('action.send_code', { time: running() ? (leftTime() | secondsToTime) : null }) }}</strong>
+    </button>
+  </section>
+
+  <div class="footer">
+    <button
+      cfBounce="300"
+      nz-button
+      nzBlock
+      nzType="primary"
+      nzSize="large"
+      [disabled]="form.code().invalid() || isLoading()"
+      [nzLoading]="isLoading()"
+      (clicked)="submit()"
+    >
+      {{ t('action.confirm') }}
+    </button>
+
+    <button cfBounce="300" nz-button nzBlock nzType="text" nzSize="large" [disabled]="isLoading()" (clicked)="cancelled.emit()">
+      {{ t('action.cancel') }}
+    </button>
+  </div>
+</ng-container>

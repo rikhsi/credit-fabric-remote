@@ -10,7 +10,7 @@
     }
   </div>
 
-  <nz-spin [nzSpinning]="isLoading()" class="spin">
+  <nz-spin [nzSpinning]="isLoading()" class="spin" [class.hidden]="isPdfHidden()">
     <div class="content">
       <ngx-extended-pdf-viewer
         (pdfLoaded)="pdfLoaded()"
@@ -22,6 +22,36 @@
     </div>
   </nz-spin>
 
+  @switch (step()) { @case ('otp') { @if (otp(); as otpState) {
+  <cf-signing-otp
+    [state]="otpState"
+    [error]="otpError()"
+    [isLoading]="isOtpLoading()"
+    (submitted)="onOtpSubmit($event)"
+    (resend)="onOtpResend()"
+    (cancelled)="onOtpCancel()"
+  />
+  } } @case ('notice') { @if (notice(); as signingNotice) {
+  <cf-empty
+    class="signing-state"
+    icon="exclamation-circle"
+    role="alert"
+    [title]="t('documents.signing.notice.' + signingNotice.key + '.title')"
+    [description]="t('documents.signing.notice.' + signingNotice.key + '.description')"
+    [actionLabel]="t(signingNotice.action === 'restart' ? 'documents.signing.action.restart' : 'documents.signing.action.to_documents')"
+    (actionClick)="onNoticeAction()"
+  />
+  } } @case ('done') {
+  <cf-empty
+    class="signing-state"
+    icon="check-circle"
+    role="status"
+    [title]="t(result() === 'PARTIALLY_SIGNED' ? 'documents.signing.result.partially_signed.title' : 'documents.signing.result.signed.title')"
+    [description]="t(result() === 'PARTIALLY_SIGNED' ? 'documents.signing.result.partially_signed.description' : 'documents.signing.result.signed.description')"
+    [actionLabel]="t('documents.signing.action.to_documents')"
+    (actionClick)="onBack()"
+  />
+  } @default { @if (hasMyIdSigning()) {
   <div class="footer">
     <button
       cfBounce="300"
@@ -33,7 +63,8 @@
       [nzLoading]="isSigning()"
       (clicked)="onSign()"
     >
-      {{t('action.sign')}}
+      {{ t(isSigning() ? 'documents.signing.waiting_my_id' : 'action.sign') }}
     </button>
   </div>
+  } } }
 </ng-container>

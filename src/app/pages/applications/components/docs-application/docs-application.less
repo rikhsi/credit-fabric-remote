@@ -8,8 +8,13 @@
         }
 
         .text {
-            .info {
+            .info,
+            .signer {
                 color: @text-color-secondary;
+            }
+
+            .signer.signed nz-icon {
+                color: @success-color;
             }
         }
 
@@ -128,6 +133,27 @@
   flex-direction: column;
   row-gap: 4px;
   margin-right: 8px;
+}
+
+.signers {
+  display: flex;
+  flex-direction: column;
+  row-gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+
+.signer {
+  display: flex;
+  align-items: center;
+  column-gap: 4px;
+
+  nz-icon {
+    flex-shrink: 0;
+    font-size: 12px;
+  }
 }
 
 .box {

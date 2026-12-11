@@ -113,6 +113,93 @@
         "title": "Failed to sign the document",
         "description": "Please try again."
       }
+    },
+    "status": {
+      "partially_signed": "Partially signed"
+    },
+    "signers": {
+      "title": "Signers",
+      "me": "(you)",
+      "status": {
+        "not_signed": "not signed",
+        "signed": "signed"
+      },
+      "role": {
+        "founder": "Founder",
+        "director": "Director",
+        "individual_entrepreneur": "Sole proprietor",
+        "guarantor": "Guarantor"
+      }
+    },
+    "signing": {
+      "waiting_my_id": "Waiting for MyID confirmation",
+      "action": {
+        "restart": "Start again",
+        "to_documents": "Back to documents"
+      },
+      "otp": {
+        "description": "We sent a code to {{phone}}. Enter it to sign the document",
+        "description_no_phone": "The SMS could not be sent. Request the code again",
+        "error": {
+          "invalid": "Wrong code. Attempts left: {{count}}",
+          "expired": "The code has expired. Request a new code",
+          "resend_too_early": "You can request a new code when the timer ends",
+          "sms_not_sent": "The SMS could not be sent. Request the code again",
+          "unknown": "The code could not be checked. Try again"
+        }
+      },
+      "notice": {
+        "myid_not_approved": {
+          "title": "MyID not confirmed",
+          "description": "Your identity was not confirmed with MyID. Please go through the confirmation again."
+        },
+        "not_signer": {
+          "title": "You are not a signer",
+          "description": "Other company representatives have to sign this document."
+        },
+        "already_signed": {
+          "title": "You have already signed the document",
+          "description": "Your signature is accepted. The document is waiting for the other signers."
+        },
+        "unavailable": {
+          "title": "Document unavailable",
+          "description": "The bank changed or cancelled the document. Updated documents will appear in the list."
+        },
+        "no_bridge": {
+          "title": "Signing unavailable",
+          "description": "Open the document in the bank app to sign it with MyID."
+        },
+        "no_user": {
+          "title": "Your data could not be loaded",
+          "description": "Restart the app and try again."
+        },
+        "attempts_exceeded": {
+          "title": "Wrong code entered 3 times",
+          "description": "Confirm your identity with MyID again to get a new code."
+        },
+        "resend_limit": {
+          "title": "Code sending limit reached",
+          "description": "Confirm your identity with MyID again to get a new code."
+        },
+        "expired": {
+          "title": "Signing time has expired",
+          "description": "Confirm your identity with MyID again."
+        },
+        "failed": {
+          "title": "The document could not be signed",
+          "description": "Please try again."
+        }
+      },
+      "result": {
+        "signed": {
+          "title": "Document signed",
+          "description": "All signers have signed the document and it was sent to the bank."
+        },
+        "partially_signed": {
+          "title": "Your signature is accepted",
+          "description": "The document is waiting for the other signers."
+        }
+      }
     }
   },
   "modal": {

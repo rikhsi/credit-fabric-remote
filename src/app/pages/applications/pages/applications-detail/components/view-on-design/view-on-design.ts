@@ -7,6 +7,7 @@ import { DocsApplication, SigningDocsGroup } from '../../../../components';
 import { OnlineApplication } from '@api/models/los/application';
 import { SigningDocumentsService } from '@pages/documents/services';
 import { toDocumentCard } from '@pages/documents/utils';
+import { AuthService } from '@core/services/auth.service';
 
 @Component({
   selector: 'cf-view-on-design',
@@ -19,6 +20,7 @@ import { toDocumentCard } from '@pages/documents/utils';
 export class ViewOnDesign implements OnInit {
   private readonly signingDocumentsService = inject(SigningDocumentsService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly authService = inject(AuthService);
 
   application = input.required<OnlineApplication>();
   applicationId = input.required<number>();
@@ -40,7 +42,7 @@ export class ViewOnDesign implements OnInit {
     return {
       applicationId: application.applicationId,
       applicationNumber: application.applicationNumber,
-      docs: application.documents.map(toDocumentCard),
+      docs: application.documents.map((document) => toDocumentCard(document, this.authService.user()?.pinfl)),
     };
   });
 

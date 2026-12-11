@@ -113,6 +113,93 @@
         "title": "Hujjatni imzolab bo‘lmadi",
         "description": "Qayta urinib ko‘ring."
       }
+    },
+    "status": {
+      "partially_signed": "Qisman imzolangan"
+    },
+    "signers": {
+      "title": "Imzolovchilar",
+      "me": "(siz)",
+      "status": {
+        "not_signed": "imzolamagan",
+        "signed": "imzolagan"
+      },
+      "role": {
+        "founder": "Taʼsischi",
+        "director": "Direktor",
+        "individual_entrepreneur": "YaTT",
+        "guarantor": "Kafil"
+      }
+    },
+    "signing": {
+      "waiting_my_id": "MyID tasdiqlanishini kutyapmiz",
+      "action": {
+        "restart": "Qaytadan boshlash",
+        "to_documents": "Hujjatlarga qaytish"
+      },
+      "otp": {
+        "description": "Kod {{phone}} raqamiga yuborildi. Hujjatni imzolash uchun uni kiriting",
+        "description_no_phone": "SMS yuborib bo‘lmadi. Kodni qayta so‘rang",
+        "error": {
+          "invalid": "Kod noto‘g‘ri. Qolgan urinishlar: {{count}}",
+          "expired": "Kodning amal qilish muddati tugadi. Yangi kod so‘rang",
+          "resend_too_early": "Yangi kodni taymer tugagach so‘rash mumkin",
+          "sms_not_sent": "SMS yuborib bo‘lmadi. Kodni qayta so‘rang",
+          "unknown": "Kodni tekshirib bo‘lmadi. Qayta urinib ko‘ring"
+        }
+      },
+      "notice": {
+        "myid_not_approved": {
+          "title": "MyID tasdiqlanmadi",
+          "description": "Shaxsingizni MyID orqali tasdiqlab bo‘lmadi. Tasdiqlashdan qayta o‘ting."
+        },
+        "not_signer": {
+          "title": "Siz imzolovchi emassiz",
+          "description": "Bu hujjatni kompaniyaning boshqa vakillari imzolashi kerak."
+        },
+        "already_signed": {
+          "title": "Siz hujjatni allaqachon imzolagansiz",
+          "description": "Imzoingiz qabul qilindi. Hujjat boshqa imzolovchilarni kutmoqda."
+        },
+        "unavailable": {
+          "title": "Hujjat mavjud emas",
+          "description": "Hujjat bank tomonidan o‘zgartirilgan yoki bekor qilingan. Yangilangan hujjatlar ro‘yxatda paydo bo‘ladi."
+        },
+        "no_bridge": {
+          "title": "Imzolash mavjud emas",
+          "description": "Hujjatni MyID orqali imzolash uchun uni bank ilovasida oching."
+        },
+        "no_user": {
+          "title": "Maʼlumotlaringizni olib bo‘lmadi",
+          "description": "Ilovani qayta ishga tushiring va qayta urinib ko‘ring."
+        },
+        "attempts_exceeded": {
+          "title": "Kod 3 marta noto‘g‘ri kiritildi",
+          "description": "Yangi kod olish uchun shaxsingizni MyID orqali qayta tasdiqlang."
+        },
+        "resend_limit": {
+          "title": "Kod yuborish limiti tugadi",
+          "description": "Yangi kod olish uchun shaxsingizni MyID orqali qayta tasdiqlang."
+        },
+        "expired": {
+          "title": "Imzolash vaqti tugadi",
+          "description": "Shaxsingizni MyID orqali qayta tasdiqlang."
+        },
+        "failed": {
+          "title": "Hujjatni imzolab bo‘lmadi",
+          "description": "Qayta urinib ko‘ring."
+        }
+      },
+      "result": {
+        "signed": {
+          "title": "Hujjat imzolandi",
+          "description": "Hujjat barcha imzolovchilar tomonidan imzolandi va bankka yuborildi."
+        },
+        "partially_signed": {
+          "title": "Imzoingiz qabul qilindi",
+          "description": "Hujjat boshqa imzolovchilarning imzosini kutmoqda."
+        }
+      }
     }
   },
   "modal": {

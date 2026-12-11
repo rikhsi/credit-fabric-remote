@@ -42,6 +42,15 @@
 
   .spin {
     flex: 1;
+
+    // Signing screens (code / notice / result) take the PDF's place; the viewer stays loaded.
+    &.hidden {
+      display: none;
+    }
+  }
+
+  .signing-state {
+    flex: 1;
   }
 
   .content {

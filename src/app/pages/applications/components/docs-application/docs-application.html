@@ -24,12 +24,27 @@
           <p class="title">{{ item.title || t('application.docs.type.' + item.type | lowercase, {id: item.id}) }}</p>
           @if (item.createdDate) {
           <p class="info">{{t('application.docs.get_in', {date: item.createdDate| date: 'dd.MM.yyyy'})}}</p>
+          } @if (item.signers?.length) {
+          <ul class="signers" [attr.aria-label]="t('documents.signers.title')">
+            @for (signer of item.signers; track $index) {
+            <li class="signer" [class.signed]="signer.status === 'SIGNED'">
+              <nz-icon [nzType]="signer.status === 'SIGNED' ? 'check' : 'clock-circle'" aria-hidden="true" />
+              <span>{{ signer.roleKey ? t(signer.roleKey) : signer.role }}</span>
+              @if (signer.isMe) {
+              <span>{{ t('documents.signers.me') }}</span>
+              }
+              <span>— {{ t('documents.signers.status.' + (signer.status | lowercase)) }}</span>
+            </li>
+            }
+          </ul>
           }
         </div>
 
         <div class="box">
           <div class="status">
-            @if (item.isSigned) {
+            @if (item.signingStatus === 'PARTIALLY_SIGNED') {
+            <nz-tag class="tag warning">{{t('documents.status.partially_signed')}}</nz-tag>
+            } @else if (item.isSigned) {
             <nz-tag class="tag success">
               <nz-icon nzType="check" />
               {{t('application.docs.status.signed')}}

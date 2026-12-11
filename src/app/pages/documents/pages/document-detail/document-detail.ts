@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, linkedSignal, OnInit, signal } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NzButtonComponent } from 'ng-zorro-antd/button';
@@ -7,13 +7,14 @@ import { NzSpinComponent } from 'ng-zorro-antd/spin';
 import { ActivatedRoute, Router } from '@angular/router';
 import { translate, TranslocoDirective } from '@jsverse/transloco';
 import { NzIconDirective } from 'ng-zorro-antd/icon';
-import { SigningDocumentsService } from '../../services';
+import { DocumentSigningService, SigningDocumentsService } from '../../services';
+import { SigningOtp } from '../../components';
+import { isMyIdSigning } from '../../utils';
 import { RootRoute } from '@app/constants/route-path';
 import { RouteParam } from '@app/constants/route-param';
-import { NativeMyIdResult } from '@app/typings/bridge';
-import { BridgeService } from '@core/services/bridge.service';
 import { SplashService } from '@core/services/splash.service';
 import { ToastService } from '@core/services/toast.service';
+import { Empty } from '@shared/components';
 import { BounceDirective } from '@shared/directives';
 import { resolveAssetUrl } from '@shared/utils/assets-base-url';
 import { base64ToPdfBlob, isPdfUrl, normalizePdfBase64 } from '@shared/utils/pdf';
@@ -29,30 +30,55 @@ function usePdfAssetsOfRemote(): void {
 
 @Component({
   selector: 'cf-document-detail',
-  imports: [NzButtonComponent, NzIconDirective, TranslocoDirective, NgxExtendedPdfViewerModule, NzSpinComponent, BounceDirective],
+  imports: [
+    NzButtonComponent,
+    NzIconDirective,
+    TranslocoDirective,
+    NgxExtendedPdfViewerModule,
+    NzSpinComponent,
+    BounceDirective,
+    SigningOtp,
+    Empty,
+  ],
   templateUrl: './document-detail.html',
   styleUrl: './document-detail.less',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [DocumentSigningService],
 })
 export class DocumentDetail implements OnInit {
   private readonly splashService = inject(SplashService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly bridge = inject(BridgeService);
   private readonly signingDocumentsService = inject(SigningDocumentsService);
+  private readonly signing = inject(DocumentSigningService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
   public readonly isLoading = signal<boolean>(true);
-  /** Waiting for the MyID confirmation result from native. */
-  public readonly isSigning = signal<boolean>(false);
   /** Source for the PDF viewer: decoded Blob (or a link when backend returns a URL). */
   public readonly pdfSrc = signal<Blob | string>(null);
 
   public readonly document = computed(() => this.signingDocumentsService.findDocument(this.applicationId, this.documentId));
-  public readonly title = computed(() => this.document()?.documentName ?? '');
+  /** Keeps the name after a fully signed document leaves the list (result screen). */
+  public readonly title = linkedSignal<string, string>({
+    source: () => this.document()?.documentName ?? '',
+    computation: (name, previous) => name || previous?.value || '',
+  });
+  /** «Подписать» is shown only for documents signed with MyID (EDS is switched off). */
+  public readonly hasMyIdSigning = computed(() => isMyIdSigning(this.document()));
   /** Only a document from the signing list that the client can see. */
-  public readonly canSign = computed(() => !!this.document() && !!this.pdfSrc());
+  public readonly canSign = computed(() => this.hasMyIdSigning() && !!this.pdfSrc());
+
+  public readonly step = this.signing.step;
+  public readonly notice = this.signing.notice;
+  public readonly otp = this.signing.otp;
+  public readonly otpError = this.signing.otpError;
+  public readonly isOtpLoading = this.signing.isOtpLoading;
+  public readonly result = this.signing.result;
+  /** MyID in ДБО or its check on the back. */
+  public readonly isSigning = computed(() => this.step() === 'myId' || this.step() === 'checking');
+  /** The PDF stays mounted (pdf.js is heavy to restart) and is only hidden behind the signing screens. */
+  public readonly isPdfHidden = computed(() => this.step() === 'otp' || this.step() === 'notice' || this.step() === 'done');
 
   /** Where the document was opened from: `/documents` or `/applications/:id`. Only in-app paths are accepted. */
   get backRoute(): string | null {
@@ -77,8 +103,6 @@ export class DocumentDetail implements OnInit {
   ngOnInit(): void {
     this.splashService.hide = true;
 
-    this.bridge.myIdResult$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((result) => this.onMyIdResult(result));
-
     this.initDocument();
   }
 
@@ -90,14 +114,34 @@ export class DocumentDetail implements OnInit {
     }
   }
 
-  /** Signing is confirmed through MyID in native; the result comes back to `onMyIdResult`. */
+  /** MyID in ДБО → 4.1 → SMS code → 4.3, see `DocumentSigningService`. */
   onSign(): void {
-    if (this.isSigning() || !this.canSign() || !this.bridge.hasBridge()) {
+    if (this.isSigning() || !this.canSign()) {
       return;
     }
 
-    this.isSigning.set(true);
-    this.bridge.confirmWithMyId();
+    this.signing.start(this.applicationId, this.documentId, this.document());
+  }
+
+  onNoticeAction(): void {
+    if (this.notice()?.action === 'restart') {
+      this.signing.restart();
+      return;
+    }
+
+    this.onBack();
+  }
+
+  onOtpSubmit(code: string): void {
+    this.signing.validateOtp(code);
+  }
+
+  onOtpResend(): void {
+    this.signing.resendOtp();
+  }
+
+  onOtpCancel(): void {
+    this.signing.reset();
   }
 
   pdfLoaded(): void {
@@ -146,29 +190,6 @@ export class DocumentDetail implements OnInit {
       this.pdfSrc.set(base64ToPdfBlob(base64));
     } catch {
       this.pdfFailed();
-    }
-  }
-
-  /**
-   * PENDING — MyID is still in progress, keep the button busy and wait for the next status.
-   * APPROVED — confirmed. EXPIRED (or anything unknown) — failed, the client can try again.
-   */
-  private onMyIdResult(result: NativeMyIdResult): void {
-    if (!this.isSigning()) {
-      return;
-    }
-
-    switch (result?.requestStatus) {
-      case 'PENDING':
-        return;
-      case 'APPROVED':
-        this.isSigning.set(false);
-        this.toast.success(translate('documents.sign.success.title'), translate('documents.sign.success.description'));
-        this.onBack();
-        return;
-      default:
-        this.isSigning.set(false);
-        this.toast.error(translate('documents.sign.failed.title'), translate('documents.sign.failed.description'));
     }
   }
 }

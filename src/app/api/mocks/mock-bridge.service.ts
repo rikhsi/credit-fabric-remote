@@ -14,12 +14,11 @@ import {
 import { BridgeService } from '@core/services/bridge.service';
 
 const MOCK_SIGN_DELAY_MS = MOCK_DELAY_MS * 4;
-const MOCK_MY_ID_REQUEST_ID = 'mock-my-id-request';
 
 /**
  * Stands in for the native `window.Bridge` when `environment.mock` is on:
  * `signBase64File` is emulated by posting the `onSigned` window message back after a delay,
- * `confirmWithMyId` — by posting `PENDING` and then `APPROVED`.
+ * `confirmWithMyId` — by posting one `APPROVED` event.
  */
 @Injectable()
 export class MockBridgeService extends BridgeService {
@@ -46,19 +45,23 @@ export class MockBridgeService extends BridgeService {
     setTimeout(() => window.postMessage(message, window.location.origin), MOCK_SIGN_DELAY_MS);
   }
 
+  /** ДБО answers once after MyID, every time with a new `requestId`. */
   public override confirmWithMyId(): void {
-    setTimeout(() => postMyIdResult('PENDING'), MOCK_DELAY_MS);
     setTimeout(() => postMyIdResult('APPROVED'), MOCK_SIGN_DELAY_MS);
   }
 }
 
+let mockMyIdRequestCount = 0;
+
 function postMyIdResult(requestStatus: MyIdRequestStatus): void {
+  mockMyIdRequestCount += 1;
+
   const message: NativeTargetEvent<NativeMyIdResult> = {
     target: environment.projectTag,
     eventName: NativeTargetEventName.ConfirmWithMyId,
     payload: {
       status: 'success',
-      requestId: MOCK_MY_ID_REQUEST_ID,
+      requestId: `mock-my-id-request-${Date.now()}-${mockMyIdRequestCount}`,
       requestStatus,
     },
   };
