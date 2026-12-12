@@ -27,6 +27,8 @@ export const environment = {
   i18nUrl: 'i18n/',
   oneIdUrl: 'https://id.egov.uz/ru',
   workingHours: {
+    /** `false` — applications are accepted at any time (the check is temporarily off). */
+    enabled: false,
     timeZone: 'Asia/Tashkent',
     openHour: 9,
     closeHour: 17,

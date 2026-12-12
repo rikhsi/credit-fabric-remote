@@ -27,6 +27,8 @@ export const environment = {
     language: 'RUS',
   },
   workingHours: {
+    /** `false` — applications are accepted at any time. */
+    enabled: true,
     timeZone: 'Asia/Tashkent',
     openHour: 9,
     closeHour: 17,
