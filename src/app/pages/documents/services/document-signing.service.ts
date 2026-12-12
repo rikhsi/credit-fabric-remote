@@ -264,8 +264,9 @@ export class DocumentSigningService {
     const body = readError(error);
 
     // MyID is approved, only the SMS failed — open the code screen with resend available.
+    // 4.2 works by the MyID requestId; `requestId` in the error body is the log id (RP-3061, 4).
     if (body?.code === MyIdSigningErrorCode.SmsNotSent) {
-      this.otp.set({ requestId: body.requestId || myIdRequestId, maskedPhone: null, resendAvailableAt: null });
+      this.otp.set({ requestId: myIdRequestId, maskedPhone: null, resendAvailableAt: null });
       this.otpError.set({ key: 'sms_not_sent' });
       this.step.set('otp');
       return;

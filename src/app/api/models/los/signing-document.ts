@@ -132,6 +132,7 @@ export interface MyIdOtpValidateResult {
 export interface MyIdSigningError {
   code: string;
   message?: string;
+  /** Request id for logs (header `requestId`), not the MyID `requestId`. */
   requestId?: string;
   /** 422 OTP_INVALID. */
   otpChecksLeft?: number;
