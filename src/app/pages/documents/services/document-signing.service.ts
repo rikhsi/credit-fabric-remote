@@ -17,6 +17,7 @@ import { NativeMyIdResult } from '@app/typings/bridge';
 import { AuthService } from '@core/services/auth.service';
 import { BridgeService } from '@core/services/bridge.service';
 import { toUzFullPhoneDigits } from '@shared/utils/phone';
+import { environment } from 'src/environments/development';
 
 /**
  * - `idle` — the document is shown, «Подписать» is available;
@@ -103,7 +104,10 @@ export class DocumentSigningService {
     this.bridge.myIdResult$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((result) => this.onMyIdResult(result));
   }
 
-  /** «Подписать»: checks that the user is a signer who hasn't signed yet, then asks ДБО for MyID. */
+  /**
+   * «Подписать»: checks that the user is a signer who hasn't signed yet, then asks ДБО for MyID.
+   * The signer check by PINFL runs only with `environment.signing.checkSignerPinfl`; the back checks it in 4.1 anyway.
+   */
   public start(applicationId: string, documentId: string, document: SigningDocumentItem | null): void {
     if (this.step() === 'myId' || this.step() === 'checking') {
       return;
@@ -198,6 +202,10 @@ export class DocumentSigningService {
   private checkSigner(document: SigningDocumentItem | null): SigningNotice | null {
     if (!document || !isMyIdSigning(document)) {
       return { key: 'unavailable', action: 'back' };
+    }
+
+    if (!environment.signing.checkSignerPinfl) {
+      return null;
     }
 
     const signer = findOwnSigner(document, this.authService.user()?.pinfl);

@@ -35,4 +35,8 @@ export const environment = {
     workingDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
     checkIntervalMs: 30_000,
   },
+  signing: {
+    /** `false` — the front does not match `getUserInfo().pinfl` with the document signers before MyID. */
+    checkSignerPinfl: true,
+  },
 };
